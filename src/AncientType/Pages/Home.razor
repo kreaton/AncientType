@@ -1,0 +1,430 @@
+@page "/"
+@using System.Diagnostics
+@using ShiftState = AncientType.Components.OnScreenKeyboard.ShiftState
+@implements IAsyncDisposable
+@inject TextLibrary Library
+@inject SettingsStore Store
+@inject IJSRuntime JS
+
+<PageTitle>AncientType · learn to read and write old scripts</PageTitle>
+
+<h1 class="visually-hidden">Trainer</h1>
+
+@if (_settings is null || _target is null)
+{
+    <p class="muted">Preparing…</p>
+    return;
+}
+
+<details class="settings">
+    <summary>
+        <span class="summary-script @_script.CssClass">@_script.Name</span>
+        <span class="muted">· @ModeName(_settings.Mode) · @string.Join(" ", _settings.Languages.Select(l => Catalog.LanguageOf(l)?.Flag))</span>
+        <span class="summary-edit">Settings</span>
+    </summary>
+
+    <div class="setting-group">
+        <div class="setting-label">Script</div>
+        <div class="chips">
+            @foreach (var s in Catalog.Scripts)
+            {
+                <button type="button" class="chip script-chip @(s.Id == _settings.Script ? "on" : "")" @onclick="() => SetScript(s.Id)">
+                    <span class="@s.CssClass chip-sample">@s.Name</span>
+                    <small>@s.Era</small>
+                </button>
+            }
+        </div>
+        <p class="hint-text">@_script.Description</p>
+    </div>
+
+    <div class="setting-group">
+        <div class="setting-label">Exercise</div>
+        <div class="chips">
+            @foreach (var m in Enum.GetValues<TrainMode>())
+            {
+                <button type="button" class="chip @(m == _settings.Mode ? "on" : "")" @onclick="() => SetMode(m)" title="@ModeHelp(m)">@ModeName(m)</button>
+            }
+        </div>
+        <p class="hint-text">@ModeHelp(_settings.Mode)</p>
+    </div>
+
+    <div class="setting-group">
+        <div class="setting-label">Languages</div>
+        <div class="chips">
+            @foreach (var l in Catalog.Languages)
+            {
+                <button type="button" class="chip @(_settings.Languages.Contains(l.Code) ? "on" : "")" @onclick="() => Toggle(_settings.Languages, l.Code)">
+                    @l.Flag @l.Name <small>@Library.Entries.Count(e => e.Language == l.Code)</small>
+                </button>
+            }
+        </div>
+    </div>
+
+    <div class="setting-group">
+        <div class="setting-label">Length</div>
+        <div class="chips">
+            @foreach (var k in Catalog.Kinds)
+            {
+                <button type="button" class="chip @(_settings.Kinds.Contains(k.Id) ? "on" : "")" @onclick="() => Toggle(_settings.Kinds, k.Id)">@k.Name</button>
+            }
+        </div>
+    </div>
+
+    <label class="check">
+        <input type="checkbox" checked="@_settings.StrictLongS" @onchange="SetStrict" />
+        Strict long s – type <b>ſ</b> where the text has <span class="script-fraktur">ſ</span> (otherwise a plain s is accepted)
+    </label>
+</details>
+
+<section class="stage" aria-live="polite">
+    <div class="meta">
+        <span>@Catalog.LanguageOf(_item.Language)?.Flag @Catalog.LanguageOf(_item.Language)?.Name</span>
+        <span class="badge">@(_promptOld ? $"Read the {_script.Name}" : $"Write in {_script.Name}")</span>
+        <button type="button" class="link-button" @onclick="Next" title="Skip to another text">Skip ↷</button>
+    </div>
+
+    <div class="prompt @(_promptOld ? _script.CssClass : "modern") @(_item.Kind is "word" or "letter" ? "big" : "")">
+        @foreach (var (start, end) in _words)
+        {
+            <span class="word">
+                @for (var i = start; i < end; i++)
+                {
+                    var idx = i;
+                    <span class="ch @CharClass(idx)">@_target[idx]@if (idx == _pos && _hintShown)
+                        {<span class="bubble @(_promptOld ? "modern" : _script.CssClass)">@_target[idx]</span>}</span>
+                }
+            </span>
+            @if (end < _target.Length)
+            {
+                <span class="ch space @CharClass(end)">&nbsp;</span>
+            }
+        }
+    </div>
+
+    <div class="output @(_promptOld && _settings.Mode != TrainMode.Expert ? "modern" : _script.CssClass)" aria-label="What you have typed">
+        @_target[.._pos]<span class="caret"></span>
+    </div>
+
+    @if (_done)
+    {
+        <div class="result">
+            <div class="result-line">
+                <strong>@(_errors == 0 && _hints == 0 ? "Perfect!" : "Done.")</strong>
+                @_errors @(_errors == 1 ? "mistake" : "mistakes") · @_hints @(_hints == 1 ? "hint" : "hints") · @_elapsed.TotalSeconds.ToString("0") s
+            </div>
+            @if (_promptOld)
+            {
+                <div class="modern reveal">@_target</div>
+            }
+            else
+            {
+                <div class="@_script.CssClass reveal">@_target</div>
+            }
+            @if (_item.Translation.Length > 0 && _item.Translation != _item.Text)
+            {
+                <div class="translation">“@_item.Translation”</div>
+            }
+            @if (_item.Source.Length > 0)
+            {
+                <div class="source">@_item.Source</div>
+            }
+            <button type="button" class="primary" @onclick="Next">Next ⏎</button>
+        </div>
+    }
+</section>
+
+<OnScreenKeyboard OldGlyphs="_keysOld" ScriptClass="@_script.CssClass" Shift="_shift" Accents="_accents"
+                  Flash="_flash" FlashWrong="_flashWrong" Highlight="@(_hintShown && !_done ? _target[_pos] : null)"
+                  OnChar="OnScreenChar" OnShift="ToggleShift" OnAccents="() => _accents = !_accents" OnHint="Hint" />
+
+<section class="stats">
+    <div><b>@_completed</b> <span class="muted">done</span></div>
+    <div><b>@Accuracy</b> <span class="muted">accuracy</span></div>
+    <div><b>@_streak</b> <span class="muted">perfect in a row</span></div>
+    @if (_trouble.Count > 0)
+    {
+        <div class="trouble">
+            <span class="muted">Trouble letters:</span>
+            @foreach (var (ch, n) in _trouble.OrderByDescending(t => t.Value).Take(8))
+            {
+                <span class="trouble-letter" title="@n @(n == 1 ? "mistake" : "mistakes")">
+                    <span class="@_script.CssClass">@ch</span><small>@ch</small>
+                </span>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private Settings? _settings;
+    private ScriptStyle _script = Catalog.Scripts[0];
+    private TextEntry _item = new("de", "word", "", "", "");
+    private string? _target;
+    private List<(int Start, int End)> _words = [];
+    private bool[] _missed = [];
+    private int _pos;
+    private bool _promptOld = true, _keysOld;
+    private bool _done, _hintShown, _accents;
+    private ShiftState _shift;
+    private int _errors, _hints;
+    private readonly Stopwatch _clock = new();
+    private TimeSpan _elapsed;
+
+    private char? _flash;
+    private bool _flashWrong;
+    private int _flashToken;
+
+    private int _completed, _streak, _correctKeys, _wrongKeys;
+    private readonly Dictionary<char, int> _trouble = [];
+
+    private DotNetObjectReference<Home>? _self;
+    private readonly Random _rng = new();
+
+    private string Accuracy => _correctKeys + _wrongKeys == 0 ? "–" : $"{100.0 * _correctKeys / (_correctKeys + _wrongKeys):0}%";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _settings = await Store.LoadAsync();
+        _script = Catalog.Script(_settings.Script);
+        Next();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("ancientType.attachKeys", _self);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("ancientType.detachKeys"); } catch (JSDisconnectedException) { }
+        _self?.Dispose();
+    }
+
+    // ---------- choosing a text ----------
+
+    private void Next()
+    {
+        var s = _settings!;
+        var kinds = s.Kinds.Where(k => k == "letter" || Library.Entries.Any(e => e.Kind == k && s.Languages.Contains(e.Language))).ToList();
+        if (kinds.Count == 0) kinds = ["letter"];
+        var kind = kinds[_rng.Next(kinds.Count)];
+
+        if (kind == "letter")
+        {
+            var lang = s.Languages[_rng.Next(s.Languages.Count)];
+            _item = new(lang, "letter", RandomLetters(lang), "", "Letter drill");
+        }
+        else
+        {
+            var pool = Library.Entries.Where(e => e.Kind == kind && s.Languages.Contains(e.Language) && e != _item).ToList();
+            if (pool.Count == 0) pool = Library.Entries.Where(e => e.Kind == kind && s.Languages.Contains(e.Language)).ToList();
+            _item = pool[_rng.Next(pool.Count)];
+        }
+
+        (_promptOld, _keysOld) = s.Mode switch
+        {
+            TrainMode.Read => (true, false),
+            TrainMode.Write => (false, true),
+            TrainMode.Expert => (true, true),
+            _ => _rng.Next(2) == 0 ? (true, false) : (false, true),
+        };
+
+        _target = _script.Prepare(_item.Text);
+        _words = SplitWords(_target);
+        _missed = new bool[_target.Length];
+        _pos = 0;
+        _errors = _hints = 0;
+        _done = _hintShown = false;
+        _shift = ShiftState.Off;
+        _accents = false;
+        SkipUntypable();
+        _clock.Restart();
+    }
+
+    private string RandomLetters(string language)
+    {
+        var letters = "abcdefghijklmnopqrstuvwxyz" + Catalog.ExtraLetters(language);
+        if (!_script.HasLongS) letters = letters.Replace("ſ", "");
+        var picks = Enumerable.Range(0, 6).Select(_ =>
+        {
+            var c = letters[_rng.Next(letters.Length)];
+            return _rng.Next(3) == 0 && c is not ('ß' or 'ſ') ? char.ToUpperInvariant(c) : c;
+        });
+        return string.Join(' ', picks);
+    }
+
+    private static List<(int, int)> SplitWords(string text)
+    {
+        var words = new List<(int, int)>();
+        var start = 0;
+        for (var i = 0; i <= text.Length; i++)
+        {
+            if (i == text.Length || text[i] == ' ')
+            {
+                words.Add((start, i));
+                start = i + 1;
+            }
+        }
+        return words;
+    }
+
+    // ---------- typing ----------
+
+    [JSInvokable]
+    public Task OnPhysicalKey(string key)
+    {
+        if (key == "Enter")
+        {
+            if (_done) Next();
+            StateHasChanged();
+            return Task.CompletedTask;
+        }
+        Type(key[0]);
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+
+    private void OnScreenChar(char c)
+    {
+        Type(c);
+        if (_shift == ShiftState.Once && c != ' ') _shift = ShiftState.Off;
+        if (_accents && KeyboardLayout.IsAccent(c)) _accents = false;
+    }
+
+    private void Type(char c)
+    {
+        if (_done)
+        {
+            if (c == ' ') Next();
+            return;
+        }
+
+        var expected = _target![_pos];
+        if (Matches(c, expected))
+        {
+            _correctKeys++;
+            _pos++;
+            _hintShown = false;
+            SkipUntypable();
+            FlashKey(c, wrong: false);
+            if (_pos >= _target.Length && !_done) Complete();
+        }
+        else
+        {
+            _wrongKeys++;
+            _errors++;
+            _missed[_pos] = true;
+            if (expected != ' ') _trouble[expected] = _trouble.GetValueOrDefault(expected) + 1;
+            FlashKey(c, wrong: true);
+        }
+    }
+
+    private bool Matches(char typed, char expected) =>
+        typed == expected || (expected == 'ſ' && typed == 's' && !_settings!.StrictLongS);
+
+    /// <summary>Punctuation, digits and other characters the keyboard lacks are filled in for the user.</summary>
+    private void SkipUntypable()
+    {
+        while (_pos < _target!.Length && !KeyboardLayout.CanType(_target[_pos])) _pos++;
+        if (_pos >= _target.Length && !_done) Complete();
+    }
+
+    private void Complete()
+    {
+        _done = true;
+        _clock.Stop();
+        _elapsed = _clock.Elapsed;
+        _completed++;
+        _streak = _errors == 0 && _hints == 0 ? _streak + 1 : 0;
+    }
+
+    private void Hint()
+    {
+        if (_done || _hintShown) return;
+        _hintShown = true;
+        _hints++;
+        _missed[_pos] = true;
+    }
+
+    private void ToggleShift() => _shift = _shift switch
+    {
+        ShiftState.Off => ShiftState.Once,
+        ShiftState.Once => ShiftState.Locked,
+        _ => ShiftState.Off,
+    };
+
+    private async void FlashKey(char c, bool wrong)
+    {
+        _flash = c;
+        _flashWrong = wrong;
+        var token = ++_flashToken;
+        await Task.Delay(wrong ? 450 : 200);
+        if (token != _flashToken) return;
+        _flash = null;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private string CharClass(int i)
+    {
+        if (i < _pos) return _missed[i] ? "fixed" : "ok";
+        return i == _pos && !_done ? "cur" : "";
+    }
+
+    // ---------- settings ----------
+
+    private async Task SetScript(string id)
+    {
+        _settings!.Script = id;
+        _script = Catalog.Script(id);
+        await SaveAndRestart();
+    }
+
+    private async Task SetMode(TrainMode mode)
+    {
+        _settings!.Mode = mode;
+        await SaveAndRestart();
+    }
+
+    private async Task Toggle(List<string> list, string value)
+    {
+        if (list.Contains(value))
+        {
+            if (list.Count == 1) return;
+            list.Remove(value);
+        }
+        else list.Add(value);
+        await SaveAndRestart();
+    }
+
+    private async Task SetStrict(ChangeEventArgs e)
+    {
+        _settings!.StrictLongS = e.Value is true;
+        await Store.SaveAsync(_settings);
+    }
+
+    private async Task SaveAndRestart()
+    {
+        await Store.SaveAsync(_settings!);
+        Next();
+    }
+
+    private static string ModeName(TrainMode m) => m switch
+    {
+        TrainMode.Read => "Read",
+        TrainMode.Write => "Write",
+        TrainMode.Mixed => "Mixed",
+        _ => "Expert",
+    };
+
+    private static string ModeHelp(TrainMode m) => m switch
+    {
+        TrainMode.Read => "The text is in the old script; type it on a modern keyboard.",
+        TrainMode.Write => "The text is in modern type; find each letter on a keyboard drawn in the old script.",
+        TrainMode.Mixed => "Read or Write, chosen at random for each text.",
+        _ => "Text and keyboard both in the old script.",
+    };
+}

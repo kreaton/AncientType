@@ -1,0 +1,63 @@
+@* The on-screen keyboard. Key faces are drawn in the old script when OldGlyphs is set. *@
+
+<div class="keyboard @(OldGlyphs ? ScriptClass : "modern")" role="group" aria-label="On-screen keyboard">
+    @foreach (var row in Accents ? KeyboardLayout.Accents : KeyboardLayout.Letters)
+    {
+        <div class="kb-row">
+            @if (row == KeyboardLayout.Letters[2] || row == KeyboardLayout.Accents[1])
+            {
+                <button type="button" class="key wide shift @ShiftClass" @onclick="OnShift"
+                        title="Shift: tap once for one capital, twice to lock" aria-label="Shift">
+                    @(Shift == ShiftState.Locked ? "⇪" : "⇧")
+                </button>
+            }
+            @foreach (var key in row)
+            {
+                var label = Shift == ShiftState.Off ? key : KeyboardLayout.Upper(key);
+                var ch = label[0];
+                <button type="button" class="key @KeyClass(ch)" @onclick="() => OnChar.InvokeAsync(ch)" aria-label="@label">
+                    <span class="glyph">@label</span>
+                </button>
+            }
+        </div>
+    }
+    <div class="kb-row">
+        <button type="button" class="key wide modern-face @(Accents ? "on" : "")" @onclick="OnAccents"
+                title="French accents" aria-pressed="@Accents">@(Accents ? "abc" : "àé")</button>
+        <button type="button" class="key space @KeyClass(' ')" @onclick="() => OnChar.InvokeAsync(' ')" aria-label="Space">
+            <span class="modern-face">space</span>
+        </button>
+        <button type="button" class="key wide modern-face" @onclick="OnHint" title="Show the next letter">Hint</button>
+    </div>
+</div>
+
+@code {
+    public enum ShiftState { Off, Once, Locked }
+
+    [Parameter] public bool OldGlyphs { get; set; }
+    [Parameter] public string ScriptClass { get; set; } = "";
+    [Parameter] public ShiftState Shift { get; set; }
+    [Parameter] public bool Accents { get; set; }
+    /// <summary>The key that was just pressed, flashed green or red.</summary>
+    [Parameter] public char? Flash { get; set; }
+    [Parameter] public bool FlashWrong { get; set; }
+    /// <summary>The key to show after a hint.</summary>
+    [Parameter] public char? Highlight { get; set; }
+
+    [Parameter] public EventCallback<char> OnChar { get; set; }
+    [Parameter] public EventCallback OnShift { get; set; }
+    [Parameter] public EventCallback OnAccents { get; set; }
+    [Parameter] public EventCallback OnHint { get; set; }
+
+    private string ShiftClass =>
+        (Shift switch { ShiftState.Once => "on", ShiftState.Locked => "on locked", _ => "" })
+        + (Highlight is { } h && char.IsUpper(h) && Shift == ShiftState.Off ? " hint" : "");
+
+    private string KeyClass(char ch)
+    {
+        var classes = "";
+        if (Flash == ch) classes += FlashWrong ? " flash-bad" : " flash-ok";
+        if (Highlight is { } h && char.ToLowerInvariant(h) == char.ToLowerInvariant(ch)) classes += " hint";
+        return classes;
+    }
+}

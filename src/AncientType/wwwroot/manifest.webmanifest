@@ -1,0 +1,17 @@
+{
+  "name": "AncientType · learn to read and write old scripts",
+  "short_name": "AncientType",
+  "description": "Learn to read and type German Fraktur, English blackletter, Carolingian minuscule and uncial with an on-screen keyboard.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6efdf",
+  "theme_color": "#7d1f16",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

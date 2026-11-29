@@ -1,0 +1,74 @@
+@page "/alphabet"
+
+<PageTitle>Alphabet · AncientType</PageTitle>
+
+<h1>Alphabet</h1>
+<p class="lead">Every letter in each script, with its modern form below. Study a script here before you train it.</p>
+
+<div class="chips tabs">
+    @foreach (var s in Catalog.Scripts)
+    {
+        <button type="button" class="chip script-chip @(s.Id == _script.Id ? "on" : "")" @onclick="() => _script = s">
+            <span class="@s.CssClass chip-sample">@s.Name</span>
+            <small>@s.Era</small>
+        </button>
+    }
+</div>
+<p class="hint-text">@_script.Description</p>
+
+<h2>Capitals</h2>
+<div class="letter-grid">
+    @foreach (var c in Capitals)
+    {
+        <div class="letter-cell"><span class="@_script.CssClass">@c</span><small>@c</small></div>
+    }
+</div>
+
+<h2>Small letters</h2>
+<div class="letter-grid">
+    @foreach (var c in Smalls.Where(c => _script.HasLongS || c != 'ſ'))
+    {
+        <div class="letter-cell @(c == 'ſ' ? "special" : "")"><span class="@_script.CssClass">@c</span><small>@(c == 'ſ' ? "long s" : c.ToString())</small></div>
+    }
+</div>
+
+@if (_script.HasLongS)
+{
+    <h2>The long s</h2>
+    <p>
+        Until about 1800 in English and French, and until 1941 in German Fraktur, an <b>s</b> at the start or in the middle
+        of a word was written as a long <b>ſ</b>. The round <b>s</b> was kept for the end of a word or of a part of a compound:
+    </p>
+    <div class="examples">
+        @foreach (var w in new[] { "ſein", "Waſſer", "iſt", "Haus", "Gaſthaus", "Bahnhofſtraße" })
+        {
+            <div class="example"><span class="@_script.CssClass">@w</span><small>@w.Replace('ſ', 's')</small></div>
+        }
+    </div>
+}
+
+<h2>Letters that look alike</h2>
+<div class="lookalikes">
+    @foreach (var (letters, note) in Catalog.LookAlikes)
+    {
+        if (!_script.HasLongS && letters.Contains('ſ')) continue;
+        <div class="lookalike">
+            <div class="pair @_script.CssClass">@letters</div>
+            <div class="pair-modern">@letters</div>
+            <p>@note</p>
+        </div>
+    }
+</div>
+
+<h2>Digits and punctuation</h2>
+<div class="examples">
+    <div class="example wide"><span class="@_script.CssClass">0 1 2 3 4 5 6 7 8 9</span><small>0 1 2 3 4 5 6 7 8 9</small></div>
+    <div class="example wide"><span class="@_script.CssClass">. , ; : ! ? &amp; ( ) –</span><small>. , ; : ! ? &amp; ( ) –</small></div>
+</div>
+
+@code {
+    private ScriptStyle _script = Catalog.Scripts[0];
+
+    private const string Capitals = "ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅÄÖÜ";
+    private const string Smalls = "abcdefghijklmnopqrstuvwxyzſßæøåäöü";
+}

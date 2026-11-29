@@ -1,0 +1,60 @@
+@page "/texts"
+@inject TextLibrary Library
+
+<PageTitle>Texts · AncientType</PageTitle>
+
+<h1>Texts</h1>
+<p class="lead">
+    All @Library.Entries.Count texts the trainer draws from, for reading practice. Hover or tap a line to see it in modern type.
+    The list lives in <code>wwwroot/data/texts.csv</code>; add your own lines there.
+</p>
+
+<div class="filters">
+    <select @bind="_scriptId" aria-label="Script">
+        @foreach (var s in Catalog.Scripts)
+        {
+            <option value="@s.Id">@s.Name</option>
+        }
+    </select>
+    <select @bind="_language" aria-label="Language">
+        <option value="">All languages</option>
+        @foreach (var l in Catalog.Languages)
+        {
+            <option value="@l.Code">@l.Flag @l.Name</option>
+        }
+    </select>
+    <select @bind="_kind" aria-label="Length">
+        <option value="">All lengths</option>
+        @foreach (var k in Catalog.Kinds.Where(k => k.Id != "letter"))
+        {
+            <option value="@k.Id">@k.Name</option>
+        }
+    </select>
+</div>
+
+<ul class="text-list">
+    @foreach (var e in Filtered)
+    {
+        <li tabindex="0">
+            <div class="old @Script.CssClass">@Script.Prepare(e.Text)</div>
+            <div class="modern-line">@Script.Prepare(e.Text)</div>
+            <div class="meta-line">
+                @Catalog.LanguageOf(e.Language)?.Flag
+                @if (e.Translation.Length > 0 && e.Translation != e.Text) { <span>“@e.Translation”</span> }
+                <span class="muted">@e.Source</span>
+            </div>
+        </li>
+    }
+</ul>
+
+@code {
+    private string _scriptId = "fraktur";
+    private string _language = "";
+    private string _kind = "";
+
+    private ScriptStyle Script => Catalog.Script(_scriptId);
+
+    private IEnumerable<TextEntry> Filtered => Library.Entries
+        .Where(e => _language == "" || e.Language == _language)
+        .Where(e => _kind == "" || e.Kind == _kind);
+}

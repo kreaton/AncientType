@@ -1,0 +1,58 @@
+@inherits LayoutComponentBase
+@inject TextLibrary Library
+
+<header class="topbar">
+    <a class="brand" href="">
+        <img src="icons/icon-192.png" width="30" height="30" alt="" />
+        <span><span class="script-fraktur brand-initial">A</span>ncientType</span>
+    </a>
+    <nav class="nav">
+        <NavLink href="" Match="NavLinkMatch.All" class="nav-link">Train</NavLink>
+        <NavLink href="alphabet" class="nav-link">Alphabet</NavLink>
+        <NavLink href="texts" class="nav-link">Texts</NavLink>
+    </nav>
+</header>
+
+<main class="page">
+    @if (_error is not null)
+    {
+        <div class="notice error">Could not load the texts: @_error</div>
+    }
+    else if (!_ready)
+    {
+        <p class="muted">Loading texts…</p>
+    }
+    else
+    {
+        @Body
+    }
+</main>
+
+<footer class="footer">
+    <p>
+        Bible texts after Luther (1545), the King James Bible (1611), Danish Fraktur Bibles, French Protestant Bibles and the Vulgate;
+        old spellings are reproduced as closely as possible but some are approximated.
+        Fonts: UnifrakturMaguntia and UnifrakturCook (j. 'mach' wust after Peter Wiegel), Grenze Gotisch (Renata Polastri, Omnibus-Type),
+        Eadui (Peter S. Baker) and Uncial Antiqua (Astigmatic), all under the SIL Open Font License.
+    </p>
+    <p class="credits">Made with love 💛 (c) 2026 Per Hejndorf, Kreaton</p>
+    <div class="build">@BuildInfo.Display · <a href="https://github.com/kreaton/AncientType">GitHub</a></div>
+</footer>
+
+@code {
+    private bool _ready;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await Library.EnsureLoadedAsync();
+            _ready = true;
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}
