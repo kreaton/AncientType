@@ -303,6 +303,9 @@
             return;
         }
 
+        // Punctuation and digits are filled in automatically, so typing them on a physical keyboard is not a mistake.
+        if (!KeyboardLayout.CanType(c)) return;
+
         var expected = _target![_pos];
         if (Matches(c, expected))
         {

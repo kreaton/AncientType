@@ -56,7 +56,7 @@ Used to build, test or render promotional material only; not part of the shipped
 
 ## Fonts
 
-All five fonts are shipped unmodified in `src/AncientType/wwwroot/fonts/` and are licensed under the SIL Open Font License, Version 1.1. The licence text is in [`OFL.txt`](src/AncientType/wwwroot/fonts/OFL.txt).
+All six fonts are shipped unmodified in `src/AncientType/wwwroot/fonts/` and are licensed under the SIL Open Font License, Version 1.1. The licence text is in [`OFL.txt`](src/AncientType/wwwroot/fonts/OFL.txt).
 
 | File | Font | Copyright | Licence | Source | Modified |
 |---|---|---|---|---|---|
@@ -64,13 +64,14 @@ All five fonts are shipped unmodified in `src/AncientType/wwwroot/fonts/` and ar
 | `UnifrakturCook.ttf` | UnifrakturCook (Textura) | © 2010 j. 'mach' wust, with Reserved Font Name UnifrakturCook; © 2009 Peter Wiegel | OFL 1.1 | [google/fonts](https://github.com/google/fonts/tree/main/ofl/unifrakturcook) | No |
 | `GrenzeGotisch.ttf` | Grenze Gotisch (variable) | © 2020 The Grenze Gotisch Project Authors; designed by Renata Polastri (Omnibus-Type) | OFL 1.1 | [google/fonts](https://github.com/google/fonts/tree/main/ofl/grenzegotisch) | No |
 | `Eadui.ttf` | Eadui (English Caroline minuscule) | © 2010–2012 Peter S. Baker, with Reserved Font Name Eadui | OFL 1.1 | [Font Library](https://fontlibrary.org/en/font/eadui) | No |
+| `IMFellEnglish.ttf` | IM FELL English Roman (17th-century roman) | © 2007 Igino Marini, with Reserved Font Name IM FELL English Roman. A revival of the Fell types (Oxford, 1670s) | OFL 1.1 | [google/fonts](https://github.com/google/fonts/tree/main/ofl/imfellenglish) | No |
 | `UncialAntiqua.ttf` | Uncial Antiqua | © 2011 Brian J. Bonislawsky DBA Astigmatic (AOETI), with Reserved Font Name "Uncial Antiqua" | OFL 1.1 | [google/fonts](https://github.com/google/fonts/tree/main/ofl/uncialantiqua) | No |
 
 ## Texts
 
 | Data | Origin | Licence |
 |---|---|---|
-| `src/AncientType/wwwroot/data/texts.csv` | Compiled for this project (with an AI coding agent). Short passages from public-domain works: Luther's Bible (1545), the King James Bible (1611), Danish Bibles printed in Fraktur, French Protestant Bibles, the Latin Vulgate, Chaucer, Villon, Descartes, Caesar, Virgil and Horace, plus traditional proverbs and common words. Old spellings follow the printed editions as closely as possible but were not checked against facsimiles; some are approximated, as the `source` column says | The passages are in the public domain (the King James Bible except in the United Kingdom, where rights in it are vested in the Crown and the few short quotations are used for teaching); the compilation is MIT (as part of this project) |
+| `src/AncientType/wwwroot/data/texts.csv` | Compiled for this project (with an AI coding agent). Short passages from public-domain works: Luther's Bible (1545), the King James Bible (1611), Danish Bibles printed in Fraktur, French Protestant Bibles, the Latin Vulgate, Chaucer, Villon, Shakespeare, Descartes, Newton, La Fontaine, Pope, Defoe, Johnson, Voltaire, Rousseau, the Declaration of Independence and the French Declaration of the Rights of Man, Caesar, Virgil and Horace, plus traditional proverbs and common words. Old spellings follow the printed editions as closely as possible but were not checked against facsimiles; some are approximated, as the `source` column says | The passages are in the public domain (the King James Bible except in the United Kingdom, where rights in it are vested in the Crown and the few short quotations are used for teaching); the compilation is MIT (as part of this project) |
 
 ## Icons, images, audio and video
 

@@ -30,6 +30,8 @@ public static class Catalog
     [
         new("fraktur", "Fraktur", "script-fraktur", "16th–20th century",
             "The German book and newspaper type from Luther's time until 1941. Danish books, newspapers and official notices were printed in it too until the 1800s.", true),
+        new("roman", "Roman", "script-roman", "16th–18th century",
+            "The roman type of English and French books after blackletter, with the long s until about 1800. This is IM Fell, a revival of the types Bishop John Fell bought for Oxford in the 1670s.", true),
         new("textura", "Textura", "script-textura", "13th–16th century",
             "The tall, angular blackletter of Gutenberg's Bible and of early English printing, still seen in “Old English” newspaper mastheads.", true),
         new("gotisch", "Gotisch", "script-gotisch", "13th–15th century",
