@@ -1,0 +1,100 @@
+@page "/print/{ScriptId}"
+@layout PrintLayout
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+
+<PageTitle>@_script.Name alphabet · AncientType</PageTitle>
+
+<div class="print-toolbar">
+    <a href="alphabet">← Alphabet</a>
+    <select value="@_script.Id" @onchange="ChangeScript" aria-label="Script">
+        @foreach (var s in Catalog.Scripts)
+        {
+            <option value="@s.Id">@s.Name</option>
+        }
+    </select>
+    <label class="check"><input type="checkbox" @bind="_lookAlikes" /> Look-alike letters</label>
+    <button type="button" class="primary" @onclick="Print">🖨 Print</button>
+    <span class="muted">A4 portrait. Tip: turn on “Background graphics” in the print dialog for the grey boxes.</span>
+</div>
+
+<article class="sheet">
+    <header class="sheet-head">
+        <h1><span class="@_script.CssClass">@_script.Name</span></h1>
+        <p>@_script.Era · @_script.Description</p>
+    </header>
+
+    <h2>Capitals</h2>
+    <div class="sheet-grid">
+        @foreach (var c in Capitals)
+        {
+            <div class="sheet-cell"><span class="@_script.CssClass">@c</span><small>@c</small></div>
+        }
+    </div>
+
+    <h2>Small letters</h2>
+    <div class="sheet-grid">
+        @foreach (var c in Smalls.Where(c => _script.HasLongS || c != 'ſ'))
+        {
+            <div class="sheet-cell"><span class="@_script.CssClass">@c</span><small>@(c == 'ſ' ? "long s" : c.ToString())</small></div>
+        }
+    </div>
+
+    <div class="sheet-pair">
+        <section>
+            @if (_script.HasLongS)
+            {
+                <h2>Long s and round s</h2>
+                <div class="sheet-words">
+                    @foreach (var w in new[] { "ſein", "Waſſer", "iſt", "Haus", "Gaſthaus", "Bahnhofſtraße" })
+                    {
+                        <div><span class="@_script.CssClass">@w</span><small>@w.Replace('ſ', 's')</small></div>
+                    }
+                </div>
+            }
+        </section>
+        <section>
+            <h2>Digits</h2>
+            <div class="sheet-words">
+                <div><span class="@_script.CssClass">0 1 2 3 4 5 6 7 8 9</span><small>0 1 2 3 4 5 6 7 8 9</small></div>
+            </div>
+        </section>
+    </div>
+
+    @if (_lookAlikes)
+    {
+        <h2>Letters that look alike</h2>
+        <div class="sheet-lookalikes">
+            @foreach (var (letters, note) in Catalog.LookAlikes)
+            {
+                if (!_script.HasLongS && letters.Contains('ſ')) continue;
+                <div>
+                    <span class="@_script.CssClass pair">@letters</span>
+                    <small>@letters – @note</small>
+                </div>
+            }
+        </div>
+    }
+
+    <footer class="sheet-foot">AncientType · kreaton.github.io/AncientType</footer>
+</article>
+
+@code {
+    [Parameter] public string ScriptId { get; set; } = "fraktur";
+
+    private ScriptStyle _script = Catalog.Scripts[0];
+    private bool _lookAlikes = true;
+
+    private const string Capitals = "ABCDEFGHIJKLMNOPQRSTUVWXYZÆØÅÄÖÜ";
+    private const string Smalls = "abcdefghijklmnopqrstuvwxyzſßæøåäöü";
+
+    protected override void OnParametersSet() => _script = Catalog.Script(ScriptId);
+
+    private void ChangeScript(ChangeEventArgs e) => Nav.NavigateTo($"print/{e.Value}", replace: true);
+
+    private async Task Print()
+    {
+        // Wait for the old-script font before printing, or the first print can fall back to a plain serif.
+        await JS.InvokeVoidAsync("ancientType.printWhenReady");
+    }
+}

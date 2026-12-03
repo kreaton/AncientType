@@ -16,6 +16,12 @@ window.ancientType = {
         document.addEventListener("keydown", this._handler);
     },
 
+    // Prints once the old-script fonts have loaded, so the sheet never prints in a fallback serif.
+    async printWhenReady() {
+        await document.fonts.ready;
+        window.print();
+    },
+
     detachKeys() {
         if (this._handler) document.removeEventListener("keydown", this._handler);
         this._handler = null;
