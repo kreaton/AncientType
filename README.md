@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![GitHub stars](https://img.shields.io/github/stars/kreaton/AncientType?style=flat&logo=github&color=yellow)](https://github.com/kreaton/AncientType/stargazers)
 
-⭐ If AncientType helps you read old books, church records or letters, [star it on GitHub](https://github.com/kreaton/AncientType). It's free, made by one developer, and stars are how other people find it.
+⭐ If AncientType helps you read old books, church records or letters, [star it on GitHub](https://github.com/kreaton/AncientType). It's free, made by one developer, and stars are how other people find it. I'd also be grateful if you [buy me a coffee ☕](https://www.buymeacoffee.com/phejndorf) to show your appreciation.
 
 ![AncientType: a German church-book word in Fraktur above the on-screen keyboard](images/banner.png)
 
